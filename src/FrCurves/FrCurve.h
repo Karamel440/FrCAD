@@ -29,6 +29,13 @@ class FrCurve : public FrEntity {
     /// <returns>Набор кривых из исходной</returns>
     std::vector<FrCurve> split(std::vector<double>& parameters);
 
+    /// <summary>
+    /// Возвращает набор параметров на кривой, у которой вызывается метод.
+    /// </summary>
+    /// <param name="ent"></param>
+    /// <returns></returns>
+    std::vector<double> intersectWith(const FrEntity& ent) const;
+
     bool contains(const AcGePoint3d& point) const;
 
     AcGePoint3d point(double parameter) const;

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <vector>
 
 double FrCurve::startParameter() const {
@@ -35,14 +36,13 @@ double FrCurve::parameter(const AcGePoint3d& pt) const {
     return param;
 }
 
-double FrCurve::parameter(double distance) const { 
+double FrCurve::parameter(double distance) const {
     auto curve = open(*this, AcDb::kForRead);
     double param;
 
     FrCheckStatus(curve->getParamAtDist(distance, param),
                   L"не удалось получить параметр");
     return param;
-
 }
 
 AcGePoint3d FrCurve::perpendicular(double parameter, double distance) const {
@@ -74,7 +74,7 @@ double FrCurve::distance(double parameter) const {
     auto curve = open(*this, AcDb::kForRead);
     double dist;
 
-    FrCheckStatus(curve->getDistAtParam(parameter,dist),
+    FrCheckStatus(curve->getDistAtParam(parameter, dist),
                   L"не удалось получить расстояние");
     return dist;
 }
@@ -148,6 +148,71 @@ std::vector<FrCurve> FrCurve::split(std::vector<double>& parameters) {
     return result;
 }
 
+std::vector<double> FrCurve::intersectWith(const FrEntity& ent) const {
+    auto curve = open(*this, AcDb::kForRead);
+    auto other = open(ent, AcDb::kForRead);
+
+    AcGePoint3dArray points;
+    FrCheckStatus(
+        curve->intersectWith(other.operator->(), AcDb::kOnBothOperands, points),
+        L"Не удалось вычислить пересечение");
+
+    std::vector<double> params;
+    auto* polyline = AcDbPolyline::cast(curve.operator->());
+
+    for (const auto& point : points) {
+        if (!polyline) {
+            double param;
+            FrCheckStatus(curve->getParamAtPoint(point, param),
+                          L"Не удалось получить параметр");
+            params.push_back(param);
+            continue;
+        }
+
+        const unsigned int n = polyline->numVerts();
+        const unsigned int count =
+            polyline->isClosed() ? n : (n > 0 ? n - 1 : 0);
+
+        for (unsigned int i = 0; i < count; ++i) {
+            auto appendParameter = [&](const auto& segment) {
+                double param;
+                if (!segment.isOn(point, param)) return;
+
+                AcGeInterval interval;
+                segment.getInterval(interval);
+                double start, end;
+                interval.getBounds(start, end);
+                if (end <= start) return;
+
+                double fraction = (param - start) / (end - start);
+                AcGePoint3d vertex;
+                FrCheckStatus(polyline->getPointAt(i, vertex),
+                              L"Не удалось получить начало сегмента");
+                if (!segment.evalPoint(start).isEqualTo(vertex))
+                    fraction = 1.0 - fraction;
+
+                params.push_back(i + std::clamp(fraction, 0.0, 1.0));
+            };
+
+            if (polyline->segType(i) == AcDbPolyline::kLine) {
+                AcGeLineSeg3d segment;
+                FrCheckStatus(polyline->getLineSegAt(i, segment),
+                              L"Не удалось получить линейный сегмент");
+                appendParameter(segment);
+            } else if (polyline->segType(i) == AcDbPolyline::kArc) {
+                AcGeCircArc3d segment;
+                FrCheckStatus(polyline->getArcSegAt(i, segment),
+                              L"Не удалось получить дуговой сегмент");
+                appendParameter(segment);
+            }
+        }
+    }
+
+    std::sort(params.begin(), params.end());
+    params.erase(std::unique(params.begin(), params.end()), params.end());
+    return params;
+}
+
 bool FrCurve::contains(const AcGePoint3d& point) const {
     constexpr double tolerance = 1e-6;
 
@@ -166,7 +231,7 @@ bool FrCurve::contains(const AcGePoint3d& point) const {
     for (int i = 0; i < count; ++i) {
         AcGePoint3d a, b;
 
-       FrCheckStatus(poly->getPointAt(i, a),
+        FrCheckStatus(poly->getPointAt(i, a),
                       L"Не удалось получить вершину полилинии");
 
         FrCheckStatus(poly->getPointAt((i + 1) % count, b),
