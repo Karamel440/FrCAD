@@ -6,27 +6,33 @@
 #include <FrText.h>
 
 void FrTestSegments() {
-    FrPolyline line;
+    auto selected = FrSelect<FrPolyline>();
+    if (selected.empty()) return;
 
-    AcGePoint3d pt1{0, 0, 0};
-    AcGePoint3d pt2{10, 10, 0};
-
-    line.addVertex(pt1);
-    line.addVertex(pt2);
-
-    double par1 = 0.25;
-    double par2 = 0.75;
+    auto& boundary = selected.front();
 
     auto db = FrDbCurrent();
+    auto polylines = db.modelSpace().entities<FrPolyline>();
 
-    std::vector<double> params{par1, par2};
+    for (auto& polyline : polylines) {
+        if (polyline.id() == boundary.id()) continue;
 
-    db.append(line);
+        auto params = polyline.intersectWith(boundary);
+        if (params.empty()) continue;
 
-    auto curves = line.split(params);
+        std::sort(params.begin(), params.end());
 
+        const double start = polyline.startParameter();
+        const double end = polyline.endParameter();
 
-    for (auto& curve : curves) {
-        db.append(curve);
+        acutPrintf(L"\nДиапазон кривой: %.12f - %.12f", start, end);
+
+        for (double param : params) {
+            acutPrintf(L"\nПараметр: %.12f", param);
+        }
+
+        auto segments = polyline.split(params);
+
+        for (auto& segment : segments) db.append(segment);
     }
 }
