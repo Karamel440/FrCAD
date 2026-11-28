@@ -1,8 +1,8 @@
 #include "CutController.h"
 
+#include <FrBlockReference.h>
 #include <FrOutput.h>
 #include <FrText.h>
-#include <FrBlockReference.h>
 #include <Open.h>
 
 #include <vector>
@@ -14,39 +14,39 @@ void CutController::setBoundary(FrPolyline line) {
 void CutController::setArchive(const fs::path& path) { archive_ = path; }
 
 void CutController::exec() {
-    auto plines = db_.entities<FrPolyline>();
-    auto texts = db_.entities<FrText>();
-    auto blocks = db_.entities<FrBlockReference>();
+    auto ents = db_.entities<FrEntity>();
 
-    for (auto& line : plines) {
-        if (line.id() == boundary_->id()) continue;
+    for (auto& ent : ents) {
+        if (ent.is<FrPolyline>()) {
+            auto line = ent.as<FrPolyline>();
 
-        auto params = line.intersectWith(*boundary_);
+            if (line.id() == boundary_->id()) continue;
 
-        std::vector<FrCurve> pieces;
+            auto params = line.intersectWith(*boundary_);
 
-        if (!params.empty()) pieces = line.split(params);
+            std::vector<FrCurve> pieces;
 
-        if (pieces.empty()) {
-            auto mid = line.pointAtDistance(line.length() / 2.0);
+            if (!params.empty()) pieces = line.split(params);
 
-            if (!boundary_->contains(mid)) line.erase();
+            if (pieces.empty()) {
+                auto mid = line.pointAtDistance(line.length() / 2.0);
 
-            continue;
+                if (!boundary_->contains(mid)) line.erase();
+
+                continue;
+            }
+
+            for (auto& piece : pieces) {
+                auto mid = piece.pointAtDistance(piece.length() / 2.0);
+
+                if (boundary_->contains(mid)) db_.append(piece);
+            }
+        } else if (ent.is<FrText>()) {
+            auto text = ent.as<FrText>();
+            if (!boundary_->contains(text.position())) text.erase();
+        } else if (ent.is<FrBlockReference>()) {
+            auto block = ent.as<FrBlockReference>();
+            if (!boundary_->contains(block.position())) block.erase();
         }
-
-        for (auto& piece : pieces) {
-            auto mid = piece.pointAtDistance(piece.length() / 2.0);
-
-            if (boundary_->contains(mid)) db_.append(piece);
-        }
-    }
-    
-    for (auto& text : texts) {
-        if (!boundary_->contains(text.position())) text.erase();
-    }
-
-    for (auto& block : blocks) {
-        if (!boundary_->contains(block.position())) block.erase();
     }
 }
