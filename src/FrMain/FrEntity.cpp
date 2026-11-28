@@ -7,6 +7,7 @@
 
 #include "FrEntity.h"
 #include "FrExceptions.h"
+#include <Open.h>
 
 FrEntity::~FrEntity() = default;
 
@@ -151,6 +152,10 @@ FrLayer FrEntity::layer() const {
 	return FrLayer{ entity->layerId() };
 }
 
+int FrEntity::color() const { 
+	auto ent = open(*this, AcDb::kForRead);
+    return ent->colorIndex();
+}
 
 FrBounds FrEntity::bounds() const {
 	if (!ent_ && id_ == AcDbObjectId::kNull)
