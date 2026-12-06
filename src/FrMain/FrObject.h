@@ -2,54 +2,86 @@
 #include <concepts>
 
 #include <aced.h>
+#include <variant>
+#include <memory>
 
 #include "FrExceptions.h"
 
 template <typename T>
 class Open;
 
+using ObjectState = std::variant<AcDbObjectId, std::unique_ptr<AcDbObject>>;
+
 class FrObject {
-protected:
-	AcDbObjectId id_ = AcDbObjectId::kNull;
+    std::shared_ptr<ObjectState> state_;
 
-public:
-	using NativeType = AcDbObject;
+  protected:
+    explicit FrObject(std::unique_ptr<AcDbObject> obj);
+    explicit FrObject(std::shared_ptr<ObjectState> state);
 
-	template <typename T>
-    friend class Open;
+    AcDbObject* object() const;
 
-	virtual ~FrObject() = default;
+    public:
+    explicit FrObject(AcDbObjectId id);
+    
+    virtual ~FrObject() = default;
 
-	FrObject() = default;
+    using NativeType = AcDbObject;
 
-	AcDbObjectId id() const {
-		return id_;
-	}
+    /// <summary>
+    /// Проверяет, является ли класс выбранным или его наследником
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    template <typename T>
+        requires std::derived_from<T, FrObject>
+    bool isDerived() const {
+        const auto* expected = T::NativeType::desc();
 
-	explicit FrObject(AcDbObjectId id)
-		: id_(id) {}
+        if (isInDatabase()) {
+            const auto* actual = id().objectClass();
 
-	template<typename T>
-		requires std::derived_from<T, FrObject>
-	bool is() const {
-		if (id_ != AcDbObjectId::kNull) {
-			AcRxClass* objectClass = id_.objectClass();
+            return actual && actual->isDerivedFrom(expected);
+        }
+        const auto* native = object();
+        return native && native->isA()->isDerivedFrom(expected);
+    }
 
-			return objectClass &&
-				objectClass->isDerivedFrom(T::NativeType::desc());
-		}
+    template <typename T>
+        requires std::derived_from<T, FrObject>
+    bool is() const {
+        const auto* expected = T::NativeType::desc();
 
-		return dynamic_cast<const T*>(this) != nullptr;
-	}
+        if (isInDatabase()) {
+            const auto* actual = id().objectClass();
 
-	template<typename T>
-		requires std::derived_from<T, FrObject>
-	T as() const {
-		if (id_.isNull() || !is<T>())
-			throw FrException{
-				L"Невозможно преобразовать объект к текущему типу"
-		};
+            return actual == expected;
+        }
+        const auto* native = object();
+        return native && native->isA() == expected;
+    }
 
-		return T{ id_ };
-	}
+    /// <summary>
+    /// Возвращает обертку данного объекта, приведенную к выбранному классу.
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    template<typename T>
+    requires std::derived_from<T, FrObject>
+    T as() const {
+        if (!isDerived<T>()) {
+            throw FrException{L"Несовместимый тип объекта"};
+        }
+        return T{state_};
+    }
+
+    AcDbObjectId id() const;
+
+    FrRefDatabase database() const;
+
+    bool isInDatabase() const;
+    bool isErased();
+
+    void erase();
+    FrObject clone() const;
 };
