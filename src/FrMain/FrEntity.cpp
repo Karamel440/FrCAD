@@ -1,197 +1,74 @@
-#include <string>
-#include <memory>
-
-#include <dbobjptr2.h>
+#include "FrEntity.h"
 
 #include <FrLayer.h>
-
-#include "FrEntity.h"
-#include "FrExceptions.h"
 #include <Open.h>
+#include <dbobjptr2.h>
+
+#include <memory>
+#include <string>
+
+#include "FrExceptions.h"
 
 FrEntity::~FrEntity() = default;
 
 void FrEntity::erase() {
-    AcDbObjectPointer<AcDbEntity> entity(id_, AcDb::kForWrite);
-
-    if (entity.openStatus() != Acad::eOk)
-        throw FrException{L"Не удалось открыть объект для удаления"};
-
-    if (entity->erase() != Acad::eOk)
-        throw FrException{L"Не удалось удалить объект"};
+    auto ent = open(*this, AcDb::kForWrite);
+    FrCheckStatus(ent->erase(), L"Не удалось удалить объект");
 }
 
-void FrEntity::setLayer(const FrLayer& layer)
-{
-	if (ent_) {
-		Acad::ErrorStatus es =
-			ent_->setLayer(layer.id_);
-		if (es != Acad::eOk)
-			throw FrException{ L"Произошла ошибка при настройке слоя" };
-		return;
-	}
-
-	if (!id_.isNull()) {
-		AcDbSmartObjectPointer<AcDbEntity> ent{
-			id_,
-			AcDb::kForWrite
-		};
-
-		Acad::ErrorStatus es = ent.openStatus();
-		if (es != Acad::eOk)
-			throw FrException{ L"Произошла ошибка при настройке слоя по id" };
-
-		es = ent->setLayer(layer.id_);
-		if (es != Acad::eOk)
-			throw FrException{ L"Произошла ошибка при выставлении слоя по id" };
-		return;
-	}
-
-	throw FrException{
-	L"Сущность не содержит объекта"
-	};
+void FrEntity::setLayer(const FrLayer& layer) {
+    auto ent = open(*this, AcDb::kForWrite);
+    FrCheckStatus(ent->setLayer(layer.id_), L"Не удалось поставить слой");
 }
 
 void FrEntity::setColor(int index) {
-	if (!ent_ && id_ == AcDbObjectId::kNull)
-		throw FrException{ L"Пустой объект" };
-
-	if (id_ != AcDbObjectId::kNull) {
-		AcDbObjectPointer<AcDbEntity> ent{
-			id_,
-			AcDb::kForWrite
-		};
-		FrCheckStatus(
-			ent.openStatus(),
-			L"Ошибка при открытии объекта"
-		);
-
-		FrCheckStatus(
-			ent->setColorIndex(index),
-			L"Не удалось установить цвет"
-		);
-		return;
-	}
-
-	FrCheckStatus(
-		ent_->setColorIndex(index),
-		L"Не удалось установить цвет"
-	);
+    auto ent = open(*this, AcDb::kForWrite);
+    FrCheckStatus(ent->setColorIndex(index), L"Не удалось поставить цвет");
 }
 
 void FrEntity::setLineWeight(AcDb::LineWeight weight) {
-	if (!ent_ && id_ == AcDbObjectId::kNull)
-		throw FrException{ L"Пустой объект" };
-
-	if (id_ != AcDbObjectId::kNull) {
-		AcDbObjectPointer<AcDbEntity> ent{
-			id_,
-			AcDb::kForWrite
-		};
-		FrCheckStatus(
-			ent.openStatus(),
-			L"Ошибка при открытии объекта"
-		);
-
-		FrCheckStatus(
-			ent->setLineWeight(weight),
-			L"Не удалось установить вес линии"
-		);
-		return;
-	}
-
-	FrCheckStatus(
-		ent_->setLineWeight(weight),
-		L"Не удалось установить вес линии"
-	);
+    auto ent = open(*this, AcDb::kForWrite);
+    FrCheckStatus(ent->setLineWeight(weight), L"Не удалось вес линии");
 }
 
 void FrEntity::setLinetype(const std::wstring& name) {
-	if (!ent_ && id_ == AcDbObjectId::kNull)
-		throw FrException{ L"Пустой объект" };
-	
-	if (ent_) {
-		FrCheckStatus(
-			ent_->setLinetype(name.c_str()),
-			L"Не удалось установить тип линии"
-		);
-		return;
-	}
-
-	AcDbObjectPointer<AcDbEntity> entity{
-		id_,
-		AcDb::kForWrite
-	};
-
-	FrCheckStatus(
-		entity.openStatus(),
-		L"Не удалось открыть сущность"
-	);
-
-	FrCheckStatus(
-		entity->setLinetype(name.c_str()),
-		L"Не удалось установить тип линии"
-	);
+    auto ent = open(*this, AcDb::kForWrite);
+    FrCheckStatus(ent->setLinetype(name.c_str()), L"Не удалось поставить тип линии");
 }
 
 FrLayer FrEntity::layer() const {
-	if (ent_) {
-		return FrLayer{ ent_->layerId() };
-	}
-
-	AcDbObjectPointer<AcDbEntity> entity{
-		id_,
-		AcDb::kForRead
-	};
-
-	FrCheckStatus(
-		entity.openStatus(),
-		L"Не удалось открыть сущность"
-	);
-
-	return FrLayer{ entity->layerId() };
+    auto ent = open(*this, AcDb::kForRead);
+    return FrLayer{ent->layerId()};
 }
 
-int FrEntity::color() const { 
-	auto ent = open(*this, AcDb::kForRead);
+int FrEntity::color() const {
+    auto ent = open(*this, AcDb::kForRead);
     return ent->colorIndex();
 }
 
 FrBounds FrEntity::bounds() const {
-	if (!ent_ && id_ == AcDbObjectId::kNull)
-		throw FrException{ L"Пустой объект" };
+    if (!ent_ && id_ == AcDbObjectId::kNull)
+        throw FrException{L"Пустой объект"};
 
-	if (ent_) {
-		AcDbExtents ext;
+    if (ent_) {
+        AcDbExtents ext;
 
-		FrCheckStatus(
-			ent_->getGeomExtents(ext),
-			L"Ошибка при получении габаритов сущности"
-		);
+        FrCheckStatus(ent_->getGeomExtents(ext),
+                      L"Ошибка при получении габаритов сущности");
 
-		return FrBounds{ ext };
-	}
+        return FrBounds{ext};
+    }
 
-	AcDbObjectPointer<AcDbEntity> ent{
-		id_,
-		AcDb::kForRead
-	};
+    AcDbObjectPointer<AcDbEntity> ent{id_, AcDb::kForRead};
 
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Ошибка при открытии объекта"
-	);
+    FrCheckStatus(ent.openStatus(), L"Ошибка при открытии объекта");
 
-	AcDbExtents ext;
+    AcDbExtents ext;
 
-	FrCheckStatus(
-		ent->getGeomExtents(ext),
-		L"Ошибка при получении габаритов сущности"
-	);
+    FrCheckStatus(ent->getGeomExtents(ext),
+                  L"Ошибка при получении габаритов сущности");
 
-	return FrBounds{ ext };
+    return FrBounds{ext};
 }
 
-bool FrEntity::isInDatabase() const { 
-	return !id_.isNull();
-}
+bool FrEntity::isInDatabase() const { return !id_.isNull(); }
