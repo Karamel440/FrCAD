@@ -9,6 +9,7 @@
 
 template <typename T>
 class Open;
+class FrRefDatabase;
 
 using ObjectState = std::variant<AcDbObjectId, std::unique_ptr<AcDbObject>>;
 
@@ -80,7 +81,7 @@ class FrObject {
     FrRefDatabase database() const;
 
     bool isInDatabase() const;
-    bool isErased();
+    bool isErased() const;
 
     void erase();
     FrObject clone() const;

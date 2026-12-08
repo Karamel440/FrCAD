@@ -38,6 +38,7 @@
     <ClCompile Include="FrDatabase.cpp" />
     <ClCompile Include="FrEntity.cpp" />
     <ClCompile Include="FrLayer.cpp" />
+    <ClCompile Include="FrObject.cpp" />
     <ClCompile Include="FrOutput.cpp" />
     <ClCompile Include="FrString.cpp" />
     <ClCompile Include="FrSyle.cpp" />
