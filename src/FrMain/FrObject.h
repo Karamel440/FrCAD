@@ -18,6 +18,7 @@ class FrObject {
     template <typename>
     friend class Open;
     friend class FrSpace;
+    friend class FrRefDatabase;
 
   protected:
     explicit FrObject(std::unique_ptr<AcDbObject> obj);

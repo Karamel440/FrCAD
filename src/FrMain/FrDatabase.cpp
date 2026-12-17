@@ -104,48 +104,34 @@ std::vector<FrLayer> FrRefDatabase::layers() const {
 	return result;
 }
 
-FrLayer FrRefDatabase::createLayer(const std::wstring& layerName) {
-	AcDbObjectPointer<AcDbLayerTable> lt{
-		db_->layerTableId(),
-		AcDb::kForRead
-	};
+void FrRefDatabase::append(FrLayer& layer) {
+    auto* owned = std::get_if<std::unique_ptr<AcDbObject>>(layer.state_.get());
+    if (!owned || !*owned) {
+        throw FrException{L"Для добавления нужен слой в памяти"};
+    }
 
-	Acad::ErrorStatus es =
-		lt.openStatus();
-	if (es != Acad::eOk)
-		throw FrException{
-		L"Ошибка при открытии таблицы слоев",
-		es
-	};
+    auto* native = AcDbLayerTableRecord::cast(owned->get());
+    if (!native) {
+        throw FrException{L"Объект не является слоем"};
+    }
 
-	AcDbObjectPointer<AcDbLayerTableRecord> ltr;
-	es = ltr.create();
-	if (es != Acad::eOk)
-		throw FrException{
-		L"Ошибка при создании объекта слоя",
-		es
-	};
+    AcDbObjectPointer<AcDbLayerTable> table{db_->layerTableId(), AcDb::kForWrite};
+    FrCheckStatus(table.openStatus(), L"Не удалось открыть таблицу слоёв");
 
-	FrCheckStatus(
-		ltr->setName(layerName.c_str()),
-		L"Не удалось присвоить имя слою"
-	);
+    AcDbObjectId newId;
+    FrCheckStatus(table->add(newId, native), L"Не удалось добавить слой в таблицу слоёв");
 
-	FrCheckStatus(
-		lt->upgradeOpen(),
-		L"Не удалось открыть запись в таблице слоев"
-	);
+    owned->release();
+    layer.state_->emplace<AcDbObjectId>(newId);
 
-	AcDbObjectId id;
-
-	FrCheckStatus(
-		lt->add(id, ltr.object()),
-		L"Не удалось добавить слой в таблицу слоев"
-	);
-
-	return FrObject{id}.as<FrLayer>();
+    FrCheckStatus(native->close(), L"Слой добавлен, но его не удалось закрыть");
 }
 
+FrLayer FrRefDatabase::createLayer(const std::wstring& layerName) {
+    FrLayer layer{layerName};
+    append(layer);
+    return layer;
+}
 
 //FrSpace
 FrSpace FrRefDatabase::modelSpace() const

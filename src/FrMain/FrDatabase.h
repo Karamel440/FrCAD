@@ -157,6 +157,7 @@ public:
 	}
 
 	void append(FrEntity& ent);
+	void append(FrLayer& layer);
 
 	void saveAs(const std::filesystem::path& path);
 };
