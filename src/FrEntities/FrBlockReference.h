@@ -3,13 +3,10 @@
 #include "FrSpace.h"
 
 class FrBlockReference : public FrEntity {
-	
-	friend class FrObject;
+    friend class FrObject;
+    explicit FrBlockReference(std::shared_ptr<ObjectState> state);
 
-	FrBlockReference(AcDbObjectId id)
-		:FrEntity(id) { }
 public:
-	
 	using NativeType = AcDbBlockReference;
 
 	FrBlockReference(FrSpace& space)
