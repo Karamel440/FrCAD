@@ -26,7 +26,7 @@ void FrBlockReference::setElevation(double units) {
     FrCheckStatus(block->setPosition(point), L"Не удалось установить высоту блока");
 }
 
-bool FrBlockReference::isReference() const {
+bool FrBlockReference::isXRef() const {
     return space().isReference();
 }
 

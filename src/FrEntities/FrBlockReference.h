@@ -30,7 +30,7 @@ public:
 	void setRotation(double degree);
 	void setElevation(double units);
 
-	bool isReference() const;
+	bool isXRef() const;
 
 	AcGePoint3d position() const;
 	FrSpace space() const;
