@@ -8,15 +8,10 @@ enum class FrJustify {
 };
 
 class FrText : public FrEntity {
-
-	explicit FrText(AcDbObjectId id)
-		: FrEntity(id) {
-	}
+    friend class FrObject;
+    explicit FrText(std::shared_ptr<ObjectState> state);
 
 public:
-
-	friend class FrObject;
-
 	using NativeType = AcDbText;
 
 	FrText()
