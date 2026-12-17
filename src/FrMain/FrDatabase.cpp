@@ -349,7 +349,7 @@ std::optional<FrStyle> FrRefDatabase::style(const std::wstring& styleName)
 
 	FrCheckStatus(status, L"Не удалось получить стиль");
 
-	return FrStyle{ id };
+	return FrObject{id}.as<FrStyle>();
 }
 
 AcDbDatabase* FrDatabase::loadDatabase(const std::filesystem::path& fileToRead)

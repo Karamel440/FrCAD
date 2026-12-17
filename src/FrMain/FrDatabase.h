@@ -33,101 +33,50 @@ public:
     std::filesystem::path folder() const;
   
 
-	template <typename T = FrEntity>
-		requires std::derived_from<T, FrEntity>
-	std::vector<T> clone(const std::vector<T>& ents) {
-		AcDbObjectIdArray ids;
+    template <typename T = FrEntity>
+        requires std::derived_from<T, FrEntity>
+    std::vector<T> clone(const std::vector<T>& ents) {
+        if (ents.empty()) return {};
 
-		AcDbDatabase* tempDb = nullptr;
+        AcDbObjectIdArray ids;
+        AcDbDatabase* sourceDb = nullptr;
 
-		for (const auto& ent : ents) {
-			if (ent.id_ == AcDbObjectId::kNull)
-				throw FrException{
-				L"Не добавленная в бд сущность!"
-			};
+        for (const auto& ent : ents) {
+            const auto id = ent.id();
+            if (id.isNull() || !id.database()) {
+                throw FrException{L"Сущность не добавлена в базу"};
+            }
+            if (id.isErased()) {
+                throw FrException{L"Сущность удалена"};
+            }
+            if (!sourceDb) {
+                sourceDb = id.database();
+                if (sourceDb == db_) {
+                    throw FrException{L"Копирование в ту же базу запрещено"};
+                }
+            } else if (id.database() != sourceDb) {
+                throw FrException{L"Сущности из разных баз"};
+            }
+            ids.append(id);
+        }
 
-			if (ent.id_.isErased())
-				throw FrException{
-				L"стертая сущность!"
-			};
+        AcDbIdMapping map;
+        FrCheckStatus(sourceDb->wblockCloneObjects(ids, modelSpace().id(), map,
+                                                   AcDb::kDrcIgnore),
+                      L"Не удалось клонировать сущности");
 
-			if (!tempDb)
-				tempDb = ent.id_.database();
-
-			if (tempDb == db_)
-				throw FrException{
-				L"Копирование в ту же бд запрещено!"
-			};
-
-			if (ent.id_.database() != tempDb)
-				throw FrException{
-				L"Сущности из разных бд!"
-			};
-			ids.append(ent.id_);
-		}
-
-		AcDbObjectPointer<AcDbBlockTable> blockTable{
-			db_->blockTableId(),
-			AcDb::kForRead
-		};
-
-		FrCheckStatus(
-			blockTable.openStatus(),
-			L"Не удалось открыть таблицу блоков"
-		);
-
-		AcDbObjectId modelSpaceId;
-
-		FrCheckStatus(
-			blockTable->getAt(
-				ACDB_MODEL_SPACE,
-				modelSpaceId
-			),
-			L"Не удалось получить Model Space"
-		);
-
-		blockTable.close();
-
-		AcDbIdMapping map;
-
-		auto es = tempDb->wblockCloneObjects(
-			ids,
-			modelSpaceId,
-			map,
-			AcDb::kDrcIgnore
-		);
-
-		if (es != Acad::eOk)
-			throw FrException{
-			L"Не удалось клонировать сущности",
-			es
-		};
-
-
-
-		std::vector<T> result;
-
-		for (const auto& ent : ents) {
-			AcDbIdPair pair;
-			pair.setKey(ent.id_);
-
-			if (!map.compute(pair))
-				throw FrException{
-				L"Не найдены клоны объектов!"
-			};
-
-			if (pair.value() == AcDbObjectId::kNull)
-				throw FrException{
-				L"Некорректный объект"
-			};
-			result.push_back(
-				FrObject{ pair.value() }.as<T>()
-			);
-		}
-
-		return result;
-	}
-
+        std::vector<T> result;
+        result.reserve(ents.size());
+        for (const auto& id : ids) {
+            AcDbIdPair pair;
+            pair.setKey(id);
+            if (!map.compute(pair) || pair.value().isNull()) {
+                throw FrException{L"Не удалось получить ID клонированной сущности"};
+            }
+            result.push_back(FrObject{pair.value()}.as<T>());
+        }
+        return result;
+    }
 
 	std::optional<FrLayer> layer(const std::wstring& layerName);
 
