@@ -11,10 +11,12 @@
 
 FrEntity::~FrEntity() = default;
 
-void FrEntity::erase() {
-    auto ent = open(*this, AcDb::kForWrite);
-    FrCheckStatus(ent->erase(), L"Не удалось удалить объект");
-}
+FrEntity::FrEntity(std::shared_ptr<ObjectState> state)
+    : FrObject(std::move(state)) {}
+
+FrEntity::FrEntity(std::unique_ptr<AcDbEntity> ent)
+    : FrObject(std::move(ent)) {}
+
 
 void FrEntity::setLayer(const FrLayer& layer) {
     auto ent = open(*this, AcDb::kForWrite);
@@ -36,6 +38,23 @@ void FrEntity::setLinetype(const std::wstring& name) {
     FrCheckStatus(ent->setLinetype(name.c_str()), L"Не удалось поставить тип линии");
 }
 
+std::wstring FrEntity::linetype() const {
+    auto ent = open(*this, AcDb::kForRead);
+
+    if (ent->linetypeId().isNull()) {
+        throw FrException{L"Тип линии не задан"};
+    }
+
+    AcString name;
+    FrCheckStatus(ent->linetype(name), L"Не удалось получить тип линии");
+    return std::wstring{name.kwszPtr()};
+}
+
+AcDb::LineWeight FrEntity::lineWeight() const {
+    auto ent = open(*this, AcDb::kForRead);
+    return ent->lineWeight();
+}
+
 FrLayer FrEntity::layer() const {
     auto ent = open(*this, AcDb::kForRead);
     return FrLayer{ent->layerId()};
@@ -47,28 +66,11 @@ int FrEntity::color() const {
 }
 
 FrBounds FrEntity::bounds() const {
-    if (!ent_ && id_ == AcDbObjectId::kNull)
-        throw FrException{L"Пустой объект"};
-
-    if (ent_) {
-        AcDbExtents ext;
-
-        FrCheckStatus(ent_->getGeomExtents(ext),
-                      L"Ошибка при получении габаритов сущности");
-
-        return FrBounds{ext};
-    }
-
-    AcDbObjectPointer<AcDbEntity> ent{id_, AcDb::kForRead};
-
-    FrCheckStatus(ent.openStatus(), L"Ошибка при открытии объекта");
-
+    auto ent = open(*this, AcDb::kForRead);
     AcDbExtents ext;
 
-    FrCheckStatus(ent->getGeomExtents(ext),
-                  L"Ошибка при получении габаритов сущности");
+    FrCheckStatus(ent->getGeomExtents(ext), L"Не удалось получить габариты");
 
     return FrBounds{ext};
 }
 
-bool FrEntity::isInDatabase() const { return !id_.isNull(); }

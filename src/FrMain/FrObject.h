@@ -1,9 +1,9 @@
 #pragma once
-#include <concepts>
-
 #include <aced.h>
-#include <variant>
+
+#include <concepts>
 #include <memory>
+#include <variant>
 
 #include "FrExceptions.h"
 
@@ -15,6 +15,9 @@ using ObjectState = std::variant<AcDbObjectId, std::unique_ptr<AcDbObject>>;
 
 class FrObject {
     std::shared_ptr<ObjectState> state_;
+    template <typename>
+    friend class Open;
+    friend class FrSpace;
 
   protected:
     explicit FrObject(std::unique_ptr<AcDbObject> obj);
@@ -22,12 +25,19 @@ class FrObject {
 
     AcDbObject* object() const;
 
-    public:
+  public:
     explicit FrObject(AcDbObjectId id);
-    
+
     virtual ~FrObject() = default;
 
     using NativeType = AcDbObject;
+
+    FrObject(const FrObject&) = default;
+    FrObject& operator=(const FrObject&) = default;
+
+    FrObject(FrObject&&) noexcept = default;
+    FrObject& operator=(FrObject&&) noexcept = default;
+
 
     /// <summary>
     /// Проверяет, является ли класс выбранным или его наследником
@@ -67,8 +77,8 @@ class FrObject {
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <returns></returns>
-    template<typename T>
-    requires std::derived_from<T, FrObject>
+    template <typename T>
+        requires std::derived_from<T, FrObject>
     T as() const {
         if (!isDerived<T>()) {
             throw FrException{L"Несовместимый тип объекта"};

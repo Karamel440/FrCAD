@@ -170,7 +170,7 @@ FrSpace FrRefDatabase::modelSpace() const
 		L"Не удалось получить Model Space"
 	);
 
-	return FrSpace{ modelSpaceId };
+	return FrObject{ modelSpaceId }.as<FrSpace>();
 }
 
 std::optional<FrSpace> FrRefDatabase::space(const std::wstring& name) const
@@ -191,7 +191,7 @@ std::optional<FrSpace> FrRefDatabase::space(const std::wstring& name) const
 	if (es != Acad::eOk)
 		return std::nullopt;
 
-	FrSpace space{ id };
+	auto space = FrObject{ id }.as<FrSpace>();
 
 	return std::optional<FrSpace>(space);
 }
@@ -234,7 +234,7 @@ std::vector<FrSpace> FrRefDatabase::spaces() const
 			rec.openStatus(),
 			L"Не удалось открыть блок"
 		);
-		result.push_back(FrSpace{ id });
+		result.push_back(FrObject{ id }.as<FrSpace>());
 	}
 	delete iter;
 	return result;
@@ -276,7 +276,7 @@ FrSpace FrRefDatabase::createSpace(const std::wstring& name) {
 		L"Не удалось добавить пространство в таблицу блоков"
 	);
 
-	return FrSpace{ spaceId };
+	return FrObject{ spaceId }.as<FrSpace>();
 }
 
 FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
@@ -297,13 +297,13 @@ FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
 	};
 
 	AcDbObjectIdArray spaceId;
-	spaceId.append(space.id_);
+	spaceId.append(space.id());
 
 	bt.close();
 
 	AcDbIdMapping map;
 
-	AcDbDatabase* sourceDb = space.id_.database();
+	AcDbDatabase* sourceDb = space.id().database();
 
 	auto es = sourceDb->wblockCloneObjects(
 		spaceId,
@@ -320,7 +320,7 @@ FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
 
 	AcDbIdPair pair;
 
-	pair.setKey(space.id_);
+	pair.setKey(space.id());
 
 	auto comp = map.compute(pair);
 
@@ -339,7 +339,7 @@ FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
 		L"Сущность не склонирована"
 	};
 
-	return FrSpace{ pair.value() };
+	return FrObject{ pair.value() }.as<FrSpace>();
 }
 
 std::optional<FrStyle> FrRefDatabase::style(const std::wstring& styleName)

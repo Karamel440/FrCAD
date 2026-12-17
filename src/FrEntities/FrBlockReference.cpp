@@ -140,9 +140,7 @@ FrSpace FrBlockReference::space() const {
 	if (entity()) {
 		auto ent = AcDbBlockReference::cast(entity());
 
-		return FrSpace{
-			ent->blockTableRecord()
-		};
+		return FrObject{ent->blockTableRecord()}.as<FrSpace>();
 	}
 
 	AcDbObjectPointer<AcDbBlockReference> ent{
@@ -155,9 +153,7 @@ FrSpace FrBlockReference::space() const {
 		L"Не удалось открыть блок"
 	);
 
-	return FrSpace{
-		ent->blockTableRecord()
-	};
+	return FrObject{ent->blockTableRecord()}.as<FrSpace>();
 }
 
 double FrBlockReference::elevation() const

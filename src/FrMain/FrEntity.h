@@ -13,38 +13,29 @@ template <typename T>
 class Open;
 
 class FrEntity : public FrObject {
-    std::unique_ptr<AcDbEntity> ent_;
-
+    
+    friend class FrObject;
     friend class FrRefDatabase;
     friend class FrSpace;
+    template <typename T>
+    friend class Open;
 
   protected:
-    explicit FrEntity(std::unique_ptr<AcDbEntity> entity)
-        : ent_(std::move(entity)) {}
+    explicit FrEntity(std::shared_ptr<ObjectState> state);
+    explicit FrEntity(std::unique_ptr<AcDbEntity> ent);
 
   public:
     virtual ~FrEntity();
 
-    template <typename T>
-    friend class Open;
-
-    AcDbEntity* entity() noexcept { return ent_.get(); }
-
-    AcDbEntity* entity() const noexcept { return ent_.get(); }
-
-    void erase();
-
-    explicit FrEntity(AcDbObjectId id) : FrObject(id) {}
-
     using NativeType = AcDbEntity;
 
-    AcDbObjectId id() const noexcept { return id_; }
-
-    FrEntity(const FrEntity&) = delete;
-    FrEntity& operator=(const FrEntity&) = delete;
+    FrEntity(const FrEntity&) = default;
+    FrEntity& operator=(const FrEntity&) = default;
 
     FrEntity(FrEntity&&) noexcept = default;
     FrEntity& operator=(FrEntity&&) noexcept = default;
+
+
 
     void setLayer(const FrLayer& layer);
     void setColor(int index);
@@ -54,9 +45,7 @@ class FrEntity : public FrObject {
     FrLayer layer() const;
     int color() const;
     AcDb::LineWeight lineWeight() const;
-    std::wstring Linetype() const;
+    std::wstring linetype() const;
 
     FrBounds bounds() const;
-
-    bool isInDatabase() const;
 };

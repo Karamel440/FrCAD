@@ -1,141 +1,68 @@
-#include <dbobjptr.h>
-
-#include <FrExceptions.h>
-#include <FrDatabase.h>
-
 #include "FrSpace.h"
 
-void FrSpace::append(FrEntity& ent)
-{
-    if (!ent.ent_) {
-        throw FrException{
-            L"Сущность уже добавлена в базу данных"
-        };
+#include <FrExceptions.h>
+#include <Open.h>
+#include <dbobjptr.h>
+
+#include <utility>
+
+FrSpace::FrSpace(std::shared_ptr<ObjectState> state)
+    : FrObject{std::move(state)} {}
+
+void FrSpace::append(FrEntity& entity) {
+    auto* owned = std::get_if<std::unique_ptr<AcDbObject>>(entity.state_.get());
+    if (!owned || !*owned) {
+        throw FrException{L"Для добавления нужна сущность в памяти"};
     }
 
-    AcDbObjectPointer<AcDbBlockTableRecord> space{
-        id_,
-        AcDb::kForWrite
-    };
+    auto* native = AcDbEntity::cast(owned->get());
+    if (!native) {
+        throw FrException{L"Объект не является сущностью"};
+    }
 
-    FrCheckStatus(
-        space.openStatus(),
-        L"Не удалось открыть пространство"
-    );
+    auto space = open(*this, AcDb::kForWrite);
 
-    AcDbObjectId entityId;
-    AcDbEntity* native = ent.ent_.get();
+    AcDbObjectId newId;
+    FrCheckStatus(space->appendAcDbEntity(newId, native),
+                  L"Не удалось добавить сущность в пространство");
 
-    FrCheckStatus(
-        space->appendAcDbEntity(entityId, native),
-        L"Не удалось добавить сущность в пространство"
-    );
+    owned->release();
+    entity.state_->emplace<AcDbObjectId>(newId);
 
-    ent.ent_.release();
-    ent.id_ = entityId;
-
-    native->close();
+    FrCheckStatus(native->close(),
+                  L"Сущность добавлена, но её не удалось закрыть");
 }
 
-std::wstring FrSpace::name() const
-{
-    AcDbObjectPointer<AcDbBlockTableRecord> space{
-        id_,
-        AcDb::kForRead
-    };
-
-    FrCheckStatus(
-        space.openStatus(),
-        L"Не удалось открыть пространство"
-    );
-
+std::wstring FrSpace::name() const {
+    auto space = open(*this, AcDb::kForRead);
     AcString name;
-
-    FrCheckStatus(
-        space->getName(name),
-        L"Не удалось получить имя пространства"
-    );
-
-    return static_cast<const ACHAR*>(name);
+    FrCheckStatus(space->getName(name),
+                  L"Не удалось получить имя пространства");
+    return std::wstring{name.kwszPtr()};
 }
 
-AcDbObjectId FrSpace::id() const {
-    return id_;
-}
-
-FrRefDatabase FrSpace::database() const {
-    AcDbObjectPointer<AcDbBlockTableRecord> space{
-        id_,
-        AcDb::kForRead
-    };
-
-    FrCheckStatus(
-        space.openStatus(),
-        L"Не удалось открыть пространство"
-    );
-
-    if (space->isFromExternalReference()) {
-
-        auto db = space->xrefDatabase();
-
-        if (!db)
-            throw FrException{
-                L"Не удалось получить базу внешней ссылки"
-        };
-
-        return FrRefDatabase{ db };
+bool FrSpace::isModelSpace() const {
+    const auto spaceId = id();
+    if (spaceId.isNull() || !spaceId.database()) {
+        throw FrException{L"Пространство не связано с базой"};
     }
 
-    return FrRefDatabase{ space->database() };
+    AcDbObjectPointer<AcDbBlockTable> table{spaceId.database()->blockTableId(),
+                                           AcDb::kForRead};
+    FrCheckStatus(table.openStatus(), L"Не удалось открыть таблицу блоков");
+
+    AcDbObjectId modelSpaceId;
+    FrCheckStatus(table->getAt(ACDB_MODEL_SPACE, modelSpaceId),
+                  L"Не удалось получить ID пространства модели");
+    return spaceId == modelSpaceId;
 }
 
-bool FrSpace::isModelSpace() const
-{
-    AcDbObjectPointer <AcDbBlockTable> bt{
-        id_.database()->blockTableId(),
-        AcDb::kForRead
-    };
-
-    FrCheckStatus(
-        bt.openStatus(),
-        L"Не удалось открыть таблицу блоков"
-    );
-
-    AcDbObjectId msId;
-
-    FrCheckStatus(
-        bt->getAt(ACDB_MODEL_SPACE, msId),
-        L"Не удалось получить имя пространства модели"
-    );
-    
-    return id_ == msId;
-}
-
-bool FrSpace::isLayout() const
-{
-    AcDbObjectPointer<AcDbBlockTableRecord> btr{
-        id_,
-        AcDb::kForRead
-    };
-
-    FrCheckStatus(
-        btr.openStatus(),
-        L"Не удалось открыть пространство"
-    );
-
-    return btr->isLayout();
+bool FrSpace::isLayout() const {
+    auto space = open(*this, AcDb::kForRead);
+    return space->isLayout();
 }
 
 bool FrSpace::isReference() const {
-    AcDbObjectPointer<AcDbBlockTableRecord> btr{
-        id_,
-        AcDb::kForRead
-    };
-
-    FrCheckStatus(
-        btr.openStatus(),
-        L"Не удалось открыть пространство"
-    );
-
-    return btr->isFromExternalReference();
+    auto space = open(*this, AcDb::kForRead);
+    return space->isFromExternalReference();
 }

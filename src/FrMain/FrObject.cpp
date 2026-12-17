@@ -2,14 +2,22 @@
 
 #include <FrDatabase.h>
 
+#include <optional>
+#include <utility>
+
 FrObject::FrObject(std::unique_ptr<AcDbObject> obj)
     : state_(std::make_shared<ObjectState>(std::move(obj))) {}
 
 FrObject::FrObject(std::shared_ptr<ObjectState> state)
-    : state_(std::make_shared<ObjectState>(std::move(state))) {}
+    : state_(std::move(state)) {}
 
 FrObject::FrObject(AcDbObjectId id)
     : state_(std::make_shared<ObjectState>(id)) {}
+
+AcDbObjectId FrObject::id() const {
+    const auto* objectId = std::get_if<AcDbObjectId>(state_.get());
+    return objectId ? *objectId : AcDbObjectId::kNull;
+}
 
 AcDbObject* FrObject::object() const {
     const auto* owned = std::get_if<std::unique_ptr<AcDbObject>>(state_.get());
@@ -24,7 +32,10 @@ FrRefDatabase FrObject::database() const {
 
 bool FrObject::isInDatabase() const { return !id().isNull(); }
 
-bool FrObject::isErased() const { return object()->isErased(); };
+bool FrObject::isErased() const {
+    const auto objectId = id();
+    return !objectId.isNull() && objectId.isErased();
+}
 
 void FrObject::erase() {
     const auto objectId = id();
