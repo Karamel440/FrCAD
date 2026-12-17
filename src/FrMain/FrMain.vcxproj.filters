@@ -36,6 +36,9 @@
     <ClInclude Include="FrObject.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="Open.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
     <ClInclude Include="FrString.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>

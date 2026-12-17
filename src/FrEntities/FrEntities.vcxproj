@@ -21,7 +21,6 @@
   <ItemGroup>
     <ClInclude Include="FrBlockReference.h" />
     <ClInclude Include="FrText.h" />
-    <ClInclude Include="Open.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FrBlockReference.cpp" />
@@ -86,6 +85,11 @@
     <Import Project="..\..\build\Fr.CadLibrary.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(FrRoot)\src\FrMain;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <TargetExt>.arx</TargetExt>
   </PropertyGroup>
@@ -120,7 +124,6 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>$(FrRoot)\src\FrMain;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
