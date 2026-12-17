@@ -58,7 +58,7 @@ std::optional<FrLayer> FrRefDatabase::layer(const std::wstring& layerName) {
 		es
 	};
 
-	return FrLayer{ id };
+	return FrObject{id}.as<FrLayer>();
 }
 
 std::vector<FrLayer> FrRefDatabase::layers() const {
@@ -97,7 +97,7 @@ std::vector<FrLayer> FrRefDatabase::layers() const {
 		if (es != Acad::eOk)
 			continue;
 
-		result.emplace_back(FrLayer{ id });
+		result.emplace_back(FrObject{id}.as<FrLayer>());
 	}
 
 
@@ -143,7 +143,7 @@ FrLayer FrRefDatabase::createLayer(const std::wstring& layerName) {
 		L"Ќе удалось добавить слой в таблицу слоев"
 	);
 
-	return FrLayer{ id };
+	return FrObject{id}.as<FrLayer>();
 }
 
 

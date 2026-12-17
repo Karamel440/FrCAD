@@ -20,7 +20,7 @@ FrEntity::FrEntity(std::unique_ptr<AcDbEntity> ent)
 
 void FrEntity::setLayer(const FrLayer& layer) {
     auto ent = open(*this, AcDb::kForWrite);
-    FrCheckStatus(ent->setLayer(layer.id_), L"Не удалось поставить слой");
+    FrCheckStatus(ent->setLayer(layer.id()), L"Не удалось поставить слой");
 }
 
 void FrEntity::setColor(int index) {
@@ -57,7 +57,7 @@ AcDb::LineWeight FrEntity::lineWeight() const {
 
 FrLayer FrEntity::layer() const {
     auto ent = open(*this, AcDb::kForRead);
-    return FrLayer{ent->layerId()};
+    return FrObject{ent->layerId()}.as<FrLayer>();
 }
 
 int FrEntity::color() const {
