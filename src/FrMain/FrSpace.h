@@ -8,85 +8,41 @@
 #include <FrEntity.h>
 
 class FrSpace : public FrObject {
-	friend class FrRefDatabase;
+    friend class FrObject;
+    explicit FrSpace(std::shared_ptr<ObjectState> state);
 
-public:
+  public:
 	using NativeType = AcDbBlockTableRecord;
-
-	FrSpace(AcDbObjectId id)
-		: FrObject{ id } {
-
-		if (id.isNull())
-			throw FrException{
-			L"Некорректный объект в конструкторе FrSpace"
-		};
-
-		if (!id.objectClass()->isDerivedFrom(
-			AcDbBlockTableRecord::desc()))
-			throw FrException{
-			L"Переданный объект не является слоем"
-		};
-	}
 
 	void append(FrEntity& ent);
 
-	template <typename T>
-	requires std::derived_from<T, FrEntity>
-	std::vector<T> entities() const {
-		
-		AcDbObjectPointer<AcDbBlockTableRecord> space{
-	id_,
-	AcDb::kForRead
-		};
-		Acad::ErrorStatus es =
-			space.openStatus();
+    template <typename T>
+        requires std::derived_from<T, FrEntity>
+    std::vector<T> entities() const {
+        AcDbObjectPointer<AcDbBlockTableRecord> space{id(), AcDb::kForRead};
+        FrCheckStatus(space.openStatus(), L"Не удалось открыть пространство");
 
-		FrCheckStatus(
-			es,
-			L"Не удалось открыть ms"
-		);
+        AcDbBlockTableRecordIterator* rawIter = nullptr;
+        const auto status = space->newIterator(rawIter);
+        std::unique_ptr<AcDbBlockTableRecordIterator> iter{rawIter};
+        FrCheckStatus(status, L"Не удалось получить итератор");
 
-		AcDbBlockTableRecordIterator* rawIter = nullptr;
+        std::vector<T> result;
+        for (; !iter->done(); iter->step()) {
+            AcDbObjectId entityId;
+            if (iter->getEntityId(entityId) != Acad::eOk || entityId.isNull()) {
+                continue;
+            }
 
-		es = space->newIterator(rawIter);
+            FrObject object{entityId};
+            if (object.isDerived<T>()) {
+                result.push_back(object.as<T>());
+            }
+        }
+        return result;
+    }
 
-		std::unique_ptr<AcDbBlockTableRecordIterator> iter{
-			rawIter
-		};
-
-		FrCheckStatus(
-			es,
-			L"Не удалось создать итератор"
-		);
-
-		std::vector<T> result;
-
-		for (; !iter->done(); iter->step()) {
-			AcDbObjectId id;
-
-			es = iter->getEntityId(id);
-
-			if (es != Acad::eOk)
-				continue;
-
-			if (id.isNull()) {
-				continue;
-			}
-
-			FrObject obj{ id };
-
-			if (!obj.is<T>()) {
-				continue;
-			}
-
-			result.push_back(obj.as<T>());
-		}
-		return result;
-	}
-
-	std::wstring name() const;
-	AcDbObjectId id() const;
-	FrRefDatabase database() const;
+    std::wstring name() const;
 
 	bool isModelSpace() const;
 	bool isLayout() const;

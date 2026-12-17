@@ -7,7 +7,14 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 #include <vector>
+
+FrCurve::FrCurve(std::shared_ptr<ObjectState> state)
+    : FrEntity{std::move(state)} {}
+
+FrCurve::FrCurve(std::unique_ptr<AcDbCurve> curve)
+    : FrEntity{std::move(curve)} {}
 
 double FrCurve::startParameter() const {
     auto curve = open(*this, AcDb::kForRead);

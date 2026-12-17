@@ -1,6 +1,11 @@
 #include "FrCircle.h"
 
-FrCircle::FrCircle(AcDbObjectId id) : FrCurve{id} {}
+#include <Open.h>
+
+#include <utility>
+
+FrCircle::FrCircle(std::shared_ptr<ObjectState> state)
+    : FrCurve{std::move(state)} {}
 
 FrCircle::FrCircle() : FrCircle{AcGePoint3d{0.0, 0.0, 0.0}, 1.0} {}
 

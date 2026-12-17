@@ -84,7 +84,7 @@ std::vector<T> FrSelect() {
 
         FrObject obj{ id };
 
-        if (!obj.is<T>())
+        if (!obj.isDerived<T>())
             continue;
 
         result.emplace_back(obj.as<T>());

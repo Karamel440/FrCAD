@@ -2,68 +2,39 @@
 #include <FrEntity.h>
 #include <FrStyle.h>
 
-enum class FrJustify {
-	Left,
-	center
-};
+enum class FrJustify { Left, center };
 
 class FrText : public FrEntity {
+    friend class FrObject;
+    explicit FrText(std::shared_ptr<ObjectState> state);
 
-	explicit FrText(AcDbObjectId id)
-		: FrEntity(id) {
-	}
+  public:
+    using NativeType = AcDbText;
 
-public:
+    FrText() : FrEntity(std::make_unique<AcDbText>()) {}
 
-	friend class FrObject;
+    explicit FrText(const std::wstring& content)
+        : FrEntity(std::make_unique<AcDbText>(AcGePoint3d::kOrigin,
+                                              content.c_str())) {}
 
-	using NativeType = AcDbText;
+    explicit FrText(AcGePoint3d pos)
+        : FrEntity(std::make_unique<AcDbText>(pos, L"")) {}
 
-	FrText()
-		:FrEntity(std::make_unique<AcDbText>()) {
-	}
+    FrText(const std::wstring& content, AcGePoint3d pos)
+        : FrEntity(std::make_unique<AcDbText>(pos, content.c_str())) {}
 
-	explicit FrText(const std::wstring& content)
-		:FrEntity(
-			std::make_unique<AcDbText>(
-				AcGePoint3d::kOrigin,
-				content.c_str()
-			)
-		)
-	{
-	}
+    void setContent(const std::wstring& text);
+    void setPosition(AcGePoint3d pos);
+    void setRotation(double degrees);
+    void setHeight(double units);
+    void setJustify(FrJustify just);
+    void setStyle(const FrStyle& style);
+    void setElevation(double units);
 
-	explicit FrText(AcGePoint3d pos)
-		: FrEntity(
-			std::make_unique<AcDbText>(
-				pos,
-				L""
-			)
-		)
-	{
-	}
-
-	FrText(const std::wstring& content, AcGePoint3d pos)
-		:FrEntity(
-			std::make_unique<AcDbText>(
-				pos, content.c_str()
-			)
-		)
-	{
-	}
-
-	void setContent(const std::wstring& text);
-	void setPosition(AcGePoint3d pos);
-	void setRotation(double degrees);
-	void setHeight(double units);
-	void setJustify(FrJustify just);
-	void setStyle(const FrStyle& style);
-	void setElevation(double units);
-
-	std::wstring content() const;
-	AcGePoint3d position() const;
-	double rotation() const;
-	double height() const;
-	FrJustify justify() const;
-	double elevation() const;
+    std::wstring content() const;
+    AcGePoint3d position() const;
+    double rotation() const;
+    double height() const;
+    FrJustify justify() const;
+    double elevation() const;
 };

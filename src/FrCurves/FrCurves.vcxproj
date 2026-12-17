@@ -38,6 +38,11 @@
     <Import Project="$(FrRoot)\build\Fr.Common.props" Condition="'$(FrRoot)' != '' and Exists('$(FrRoot)\build\Fr.Common.props')" />
     <Import Project="$(FrRoot)\build\Fr.CadLibrary.props" Condition="'$(FrRoot)' != '' and Exists('$(FrRoot)\build\Fr.CadLibrary.props')" />
   </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(FrRoot)\src\FrMain;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)' == 'Debug'">
     <ClCompile>
       <!-- ObjectARX import libraries use the release CRT. -->

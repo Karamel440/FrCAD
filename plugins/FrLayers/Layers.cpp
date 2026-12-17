@@ -26,7 +26,7 @@ static bool isBaseLayer(int prefix) {
 
 void FrLayersOnAll() {
 
-    for (const auto& layer : FrDbCurrent().layers()) {
+    for (auto& layer : FrDbCurrent().layers()) {
         layer.on();
     }
 }
@@ -42,9 +42,9 @@ void FrLayersIsolate() {
 
     AcDbObjectId id;
     FrCheckStatus(acdbGetObjectId(id, entity), L"Не удалось получить ID объекта");
-    const auto selectedLayer = FrEntity{ id }.layer().name();
+    const auto selectedLayer = FrObject{id}.as<FrEntity>().layer().name();
 
-    for (const auto& layer : FrDbCurrent().layers()) {
+    for (auto& layer : FrDbCurrent().layers()) {
         if (layer.isReference())
             continue;
         if (layer.name() == selectedLayer)
@@ -87,7 +87,7 @@ bool isUnderLayer(std::wstring_view name) noexcept {
 }
 
 void FrLayersOffUnder() {
-    for (const auto& layer : FrDbCurrent().layers()) {
+    for (auto& layer : FrDbCurrent().layers()) {
         if (layer.isReference())
             continue;
 
@@ -101,7 +101,7 @@ void FrLayersOffUnder() {
 } 
 
 void FrLayersOnCabels() {
-    for (const auto& layer : FrDbCurrent().layers()) {
+    for (auto& layer : FrDbCurrent().layers()) {
         if (layer.isReference())
             continue;
         if (isBaseLayer(getPrefix(layer.name())))
@@ -112,7 +112,7 @@ void FrLayersOnCabels() {
 }
 
 void FrLayersOnWells() {
-    for (const auto& layer : FrDbCurrent().layers()) {
+    for (auto& layer : FrDbCurrent().layers()) {
         if (layer.isReference())
             continue;
 
