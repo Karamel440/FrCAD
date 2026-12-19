@@ -4,8 +4,8 @@
 
 class FrHatch : public FrEntity {
 	
-	explicit FrHatch(AcDbObjectId id);
-
+	explicit FrHatch(const std::shared_ptr<ObjectState> state)
+        : FrEntity(state) {}
   public:
 	  using NativeType = AcDbHatch;
 
@@ -14,8 +14,6 @@ class FrHatch : public FrEntity {
 
 	void setHatch(const std::wstring& name);
     void evaluate();
-
-	std::wstring hatch() const;
 
 	void addLoop(const FrCurve& loop);
 };

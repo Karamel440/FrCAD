@@ -19,7 +19,7 @@ extern "C" AcRx::AppRetCode acrxEntryPoint(AcRx::AppMsgCode message,
 
             if (acedRegCmds->addCommand(commandGroup, commandName, commandName,
                                         ACRX_CMD_MODAL,
-                                        FrCommand<&FrTestyC>) != Acad::eOk) {
+                                        FrCommand<&FrJigTest>) != Acad::eOk) {
                 return AcRx::kRetError;
             }
             break;
