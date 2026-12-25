@@ -54,3 +54,10 @@ FrPolyline FrMap::createLineSign(FrLineSign sign) {
     db_.append(line);
     return line;
 }
+
+std::vector<Tablet> FrMap::tablets(const FrPolyline& boundary) {
+    if (!boundary.closed()) throw FrException{L"Граница не замкнута"};
+
+    auto bounds = boundary.bounds();
+    
+}

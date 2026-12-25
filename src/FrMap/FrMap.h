@@ -3,6 +3,7 @@
 #include <FrDatabase.h>
 #include <FrPolyline.h>
 #include <FrText.h>
+#include <Tablet.h>
 
 #include <magic_enum/magic_enum.hpp>
 #include <glaze/forward.hpp>
@@ -39,5 +40,5 @@ class FrMap {
     FrPolyline createLineSign(FrLineSign sign);
     void setLineSign(FrLineSign sign, FrPolyline& line);
 
-
+    std::vector<Tablet> tablets(const FrPolyline& boundary);
 };
