@@ -1,4 +1,5 @@
 #include "Tablet.h"
+
 #include <FrPolyline.h>
 
 void Tablet::calculate(const AcGePoint3d& point) noexcept {

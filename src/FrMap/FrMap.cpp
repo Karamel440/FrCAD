@@ -83,7 +83,5 @@ std::vector<Tablet> FrMap::tablets(const FrPolyline& boundary) {
              }
          }
      }
-
      return result;
-
 }
