@@ -116,7 +116,7 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>FrMain.lib;FrEntities.lib;FrEditor.lib;FrParser.lib;Qt6Core$(FrQtLibrarySuffix).lib;Qt6Gui$(FrQtLibrarySuffix).lib;Qt6Widgets$(FrQtLibrarySuffix).lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>FrMain.lib;FrEntities.lib;FrEditor.lib;FrMap.lib;FrParser.lib;Qt6Core$(FrQtLibrarySuffix).lib;Qt6Gui$(FrQtLibrarySuffix).lib;Qt6Widgets$(FrQtLibrarySuffix).lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>xcopy /Y /F "$(TargetPath)" "$(FrArxDeployDir)"</Command>
@@ -126,14 +126,12 @@
     <ClCompile Include="EntryPoint.cpp" />
     <ClCompile Include="Exel.cpp" />
     <ClCompile Include="Nomenclature.cpp" />
-    <ClCompile Include="Tablet.cpp" />
     <ClCompile Include="Window.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Exel.h" />
     <ClInclude Include="Main.h" />
     <ClInclude Include="Nomenclature.h" />
-    <ClInclude Include="Tablet.h" />
     <ClInclude Include="WellAssignment.h" />
     <ClInclude Include="Window.h" />
   </ItemGroup>

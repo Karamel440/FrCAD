@@ -13,7 +13,7 @@
 #include <thread>
 
 #include "Nomenclature.h"
-#include "Tablet.h"
+#include <Tablet.h>
 #pragma comment(lib, "OleAut32.lib")
 
 namespace fs = std::filesystem;

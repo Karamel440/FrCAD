@@ -38,4 +38,6 @@ class FrMap {
 
     FrPolyline createLineSign(FrLineSign sign);
     void setLineSign(FrLineSign sign, FrPolyline& line);
+
+
 };

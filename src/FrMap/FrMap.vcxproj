@@ -53,8 +53,10 @@
   <ItemGroup>
     <ClCompile Include="FrMap.cpp" />
     <ClCompile Include="Jigs.cpp" />
+    <ClCompile Include="Tablet.cpp" />
     <ClInclude Include="FrMap.h" />
     <ClInclude Include="Jigs.h" />
+    <ClInclude Include="Tablet.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="RequireFrBuildSettings" BeforeTargets="PrepareForBuild" Condition="'$(FrRoot)' == '' or !Exists('$(FrRoot)\build\Fr.Common.props') or !Exists('$(FrRoot)\build\Fr.CadLibrary.props')">

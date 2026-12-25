@@ -3,7 +3,7 @@
 #include <FrDatabase.h>
 #include <FrText.h>
 
-#include "Tablet.h"
+#include <Tablet.h>
 
 struct Well {
     std::optional<std::wstring> number{};

@@ -15,12 +15,18 @@
     <ClCompile Include="Jigs.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Tablet.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FrMap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Jigs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Tablet.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
