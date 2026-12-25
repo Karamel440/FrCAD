@@ -1,18 +1,12 @@
 #pragma once
-#include <FrObject.h>
+#include "FrObject.h"
 
-#include <aced.h>
 #include <dbsymtb.h>
 
 class FrStyle : public FrObject {
+    friend class FrObject;
+    explicit FrStyle(std::shared_ptr<ObjectState> state);
 
-	FrStyle(AcDbObjectId id)
-		:FrObject(id) {
-	}
-
-	friend class FrRefDatabase;
-
-public:
-
-	using NativeType = AcDbTextStyleTableRecord;
+  public:
+    using NativeType = AcDbTextStyleTableRecord;
 };

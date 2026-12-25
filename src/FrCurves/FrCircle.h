@@ -1,16 +1,9 @@
 #pragma once
-#include <Open.h>
-
 #include "FrCurve.h"
 
 class FrCircle : public FrCurve {
-    friend class FrRefDatabase;
     friend class FrObject;
-    template <typename T>
-    friend class Open;
-
-  protected:
-    FrCircle(AcDbObjectId id);
+    explicit FrCircle(std::shared_ptr<ObjectState> state);
 
   public:
     using NativeType = AcDbCircle;

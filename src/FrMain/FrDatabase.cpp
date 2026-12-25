@@ -58,7 +58,7 @@ std::optional<FrLayer> FrRefDatabase::layer(const std::wstring& layerName) {
 		es
 	};
 
-	return FrLayer{ id };
+	return FrObject{id}.as<FrLayer>();
 }
 
 std::vector<FrLayer> FrRefDatabase::layers() const {
@@ -97,55 +97,41 @@ std::vector<FrLayer> FrRefDatabase::layers() const {
 		if (es != Acad::eOk)
 			continue;
 
-		result.emplace_back(FrLayer{ id });
+		result.emplace_back(FrObject{id}.as<FrLayer>());
 	}
 
 
 	return result;
 }
 
-FrLayer FrRefDatabase::createLayer(const std::wstring& layerName) {
-	AcDbObjectPointer<AcDbLayerTable> lt{
-		db_->layerTableId(),
-		AcDb::kForRead
-	};
+void FrRefDatabase::append(FrLayer& layer) {
+    auto* owned = std::get_if<std::unique_ptr<AcDbObject>>(layer.state_.get());
+    if (!owned || !*owned) {
+        throw FrException{L"Для добавления нужен слой в памяти"};
+    }
 
-	Acad::ErrorStatus es =
-		lt.openStatus();
-	if (es != Acad::eOk)
-		throw FrException{
-		L"Ошибка при открытии таблицы слоев",
-		es
-	};
+    auto* native = AcDbLayerTableRecord::cast(owned->get());
+    if (!native) {
+        throw FrException{L"Объект не является слоем"};
+    }
 
-	AcDbObjectPointer<AcDbLayerTableRecord> ltr;
-	es = ltr.create();
-	if (es != Acad::eOk)
-		throw FrException{
-		L"Ошибка при создании объекта слоя",
-		es
-	};
+    AcDbObjectPointer<AcDbLayerTable> table{db_->layerTableId(), AcDb::kForWrite};
+    FrCheckStatus(table.openStatus(), L"Не удалось открыть таблицу слоёв");
 
-	FrCheckStatus(
-		ltr->setName(layerName.c_str()),
-		L"Не удалось присвоить имя слою"
-	);
+    AcDbObjectId newId;
+    FrCheckStatus(table->add(newId, native), L"Не удалось добавить слой в таблицу слоёв");
 
-	FrCheckStatus(
-		lt->upgradeOpen(),
-		L"Не удалось открыть запись в таблице слоев"
-	);
+    owned->release();
+    layer.state_->emplace<AcDbObjectId>(newId);
 
-	AcDbObjectId id;
-
-	FrCheckStatus(
-		lt->add(id, ltr.object()),
-		L"Не удалось добавить слой в таблицу слоев"
-	);
-
-	return FrLayer{ id };
+    FrCheckStatus(native->close(), L"Слой добавлен, но его не удалось закрыть");
 }
 
+FrLayer FrRefDatabase::createLayer(const std::wstring& layerName) {
+    FrLayer layer{layerName};
+    append(layer);
+    return layer;
+}
 
 //FrSpace
 FrSpace FrRefDatabase::modelSpace() const
@@ -170,7 +156,7 @@ FrSpace FrRefDatabase::modelSpace() const
 		L"Не удалось получить Model Space"
 	);
 
-	return FrSpace{ modelSpaceId };
+	return FrObject{ modelSpaceId }.as<FrSpace>();
 }
 
 std::optional<FrSpace> FrRefDatabase::space(const std::wstring& name) const
@@ -191,7 +177,7 @@ std::optional<FrSpace> FrRefDatabase::space(const std::wstring& name) const
 	if (es != Acad::eOk)
 		return std::nullopt;
 
-	FrSpace space{ id };
+	auto space = FrObject{ id }.as<FrSpace>();
 
 	return std::optional<FrSpace>(space);
 }
@@ -234,7 +220,7 @@ std::vector<FrSpace> FrRefDatabase::spaces() const
 			rec.openStatus(),
 			L"Не удалось открыть блок"
 		);
-		result.push_back(FrSpace{ id });
+		result.push_back(FrObject{ id }.as<FrSpace>());
 	}
 	delete iter;
 	return result;
@@ -276,7 +262,7 @@ FrSpace FrRefDatabase::createSpace(const std::wstring& name) {
 		L"Не удалось добавить пространство в таблицу блоков"
 	);
 
-	return FrSpace{ spaceId };
+	return FrObject{ spaceId }.as<FrSpace>();
 }
 
 FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
@@ -297,13 +283,13 @@ FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
 	};
 
 	AcDbObjectIdArray spaceId;
-	spaceId.append(space.id_);
+	spaceId.append(space.id());
 
 	bt.close();
 
 	AcDbIdMapping map;
 
-	AcDbDatabase* sourceDb = space.id_.database();
+	AcDbDatabase* sourceDb = space.id().database();
 
 	auto es = sourceDb->wblockCloneObjects(
 		spaceId,
@@ -320,7 +306,7 @@ FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
 
 	AcDbIdPair pair;
 
-	pair.setKey(space.id_);
+	pair.setKey(space.id());
 
 	auto comp = map.compute(pair);
 
@@ -339,7 +325,7 @@ FrSpace FrRefDatabase::cloneSpace(const FrSpace& space) {
 		L"Сущность не склонирована"
 	};
 
-	return FrSpace{ pair.value() };
+	return FrObject{ pair.value() }.as<FrSpace>();
 }
 
 std::optional<FrStyle> FrRefDatabase::style(const std::wstring& styleName)
@@ -363,7 +349,7 @@ std::optional<FrStyle> FrRefDatabase::style(const std::wstring& styleName)
 
 	FrCheckStatus(status, L"Не удалось получить стиль");
 
-	return FrStyle{ id };
+	return FrObject{id}.as<FrStyle>();
 }
 
 AcDbDatabase* FrDatabase::loadDatabase(const std::filesystem::path& fileToRead)

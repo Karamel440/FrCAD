@@ -1,98 +1,115 @@
-#include <string>
+#include "FrLayer.h"
 
-#include <dbents.h>
-#include <dbobjptr.h>
+#include <Open.h>
 
-#include <FrLayer.h>
-#include <FrExceptions.h>
+#include <utility>
+
+FrLayer::FrLayer(std::shared_ptr<ObjectState> state)
+    : FrObject{std::move(state)} {}
+
+FrLayer::FrLayer(const std::wstring& name)
+    : FrObject{std::make_unique<AcDbLayerTableRecord>()} {
+    setName(name);
+}
 
 std::wstring FrLayer::name() const {
-	if (id_ == AcDbObjectId::kNull)
-		throw FrException{ L"Некорректный слой" };
+    auto layer = open(*this, AcDb::kForRead);
 
-	AcDbObjectPointer<AcDbLayerTableRecord> layer{
-		id_,
-		AcDb::kForRead
-	};
+    Acad::ErrorStatus status;
+    const auto name = layer->name(&status);
+    FrCheckStatus(status, L"Не удалось получить имя слоя");
 
-	FrCheckStatus(
-		layer.openStatus(),
-		L"Не удалось открыть слой"
-	);
+    return name.kACharPtr();
+}
 
-	return layer->name().kwszPtr();
+void FrLayer::setName(const std::wstring& name) {
+    auto layer = open(*this, AcDb::kForWrite);
+    FrCheckStatus(layer->setName(name.c_str()), L"Не удалось задать имя слоя");
+}
+
+int FrLayer::color() const {
+    auto layer = open(*this, AcDb::kForRead);
+    return layer->color().colorIndex();
+}
+
+void FrLayer::setColor(int index) {
+    if (index < 1 || index > 255) {
+        throw FrException{L"Индекс цвета слоя должен быть от 1 до 255"};
+    }
+
+    AcCmColor color;
+    FrCheckStatus(color.setColorIndex(static_cast<Adesk::UInt16>(index)),
+                  L"Не удалось задать индекс цвета слоя");
+
+    auto layer = open(*this, AcDb::kForWrite);
+    layer->setColor(color);
+}
+
+bool FrLayer::isCurrent() const {
+    const auto layerId = id();
+    return !layerId.isNull() && layerId == layerId.database()->clayer();
 }
 
 bool FrLayer::isReference() const {
-	if (id_ == AcDbObjectId::kNull)
-		throw FrException{ L"Некорректный слой" };
-
-	AcDbObjectPointer<AcDbLayerTableRecord> layer{
-		id_,
-		AcDb::kForRead
-	};
-
-	FrCheckStatus(
-		layer.openStatus(),
-		L"Не удалось открыть слой"
-	);
+    auto layer = open(*this, AcDb::kForRead);
 
 	return layer->isDependent();
 }
 
-void FrLayer::off() const {
-	AcDbObjectPointer<AcDbLayerTableRecord> layer{
-		id_,
-		AcDb::kForWrite
-	};
+bool FrLayer::isZeroLayer() const {
+    if (!isInDatabase()) return false;
 
+    const auto layerId = id();
+    return layerId == layerId.database()->layerZero();
+}
 
-	FrCheckStatus(
-		layer.openStatus(),
-		L"Не удалось открыть слой"
-	);
+bool FrLayer::isOff() const {
+    auto layer = open(*this, AcDb::kForRead);
+
+    return layer->isOff();
+}
+
+bool FrLayer::isFrozen() const {
+    auto layer = open(*this, AcDb::kForRead);
+
+    return layer->isFrozen();
+}
+
+bool FrLayer::isLocked() const {
+    auto layer = open(*this, AcDb::kForRead);
+    return layer->isLocked();
+}
+
+void FrLayer::off() {
+    auto layer = open(*this, AcDb::kForWrite);
 
 	layer->setIsOff(true);
 }
 
-void FrLayer::on() const {
-	AcDbObjectPointer<AcDbLayerTableRecord> layer{
-		id_,
-		AcDb::kForWrite
-	};
-
-	FrCheckStatus(
-		layer.openStatus(),
-		L"Не удалось открыть слой"
-	);
+void FrLayer::on() {
+    auto layer = open(*this, AcDb::kForWrite);
 
 	layer->setIsOff(false);
 }
 
-void FrLayer::freeze() const {
-	AcDbObjectPointer<AcDbLayerTableRecord> layer{
-		id_,
-		AcDb::kForWrite
-	};
-
-	FrCheckStatus(
-		layer.openStatus(),
-		L"Не удалось открыть слой"
-	);
-
-	layer->setIsFrozen(true);
+void FrLayer::lock() {
+    auto layer = open(*this, AcDb::kForWrite);
+    layer->setIsLocked(true);
 }
 
-void FrLayer::unfreeze() const {
-	AcDbObjectPointer<AcDbLayerTableRecord> layer{
-		id_,
-		AcDb::kForWrite
-	};
+void FrLayer::unlock() {
+    auto layer = open(*this, AcDb::kForWrite);
+    layer->setIsLocked(false);
+}
 
-	FrCheckStatus(
-		layer.openStatus(),
-		L"Не удалось открыть слой"
-	);
+void FrLayer::freeze() {
+    auto layer = open(*this, AcDb::kForWrite);
 
-	layer->setIsFrozen(false);
+    FrCheckStatus(layer->setIsFrozen(true), L"Не удалось заморозить слой");
+}
+
+void FrLayer::unfreeze() {
+    auto layer = open(*this, AcDb::kForWrite);
+
+	 FrCheckStatus(layer->setIsFrozen(false), L"Не удалось заморозить слой");
 }

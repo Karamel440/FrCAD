@@ -16,7 +16,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FrEditor", "..\src\FrEditor
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FrCurves", "..\src\FrCurves\FrCurves.vcxproj", "{397ABF91-C62E-4763-BA43-70B29750562E}"
-	ProjectSection(ProjectDependencies) = postProject
+	ProjectSection(ProjectDependencies) = p ostProject
 		{17A127B6-AD5A-44A6-A962-C8F6D5B24488} = {17A127B6-AD5A-44A6-A962-C8F6D5B24488}
 		{539C81EE-485C-494D-9D22-FBBEC1A090CF} = {539C81EE-485C-494D-9D22-FBBEC1A090CF}
 	EndProjectSection
@@ -29,12 +29,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FrMap", "..\src\FrMap\FrMap
 		{397ABF91-C62E-4763-BA43-70B29750562E} = {397ABF91-C62E-4763-BA43-70B29750562E}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FrCodifierCore", "..\src\FrCodifierCore\FrCodifierCore.vcxproj", "{6A43D5C6-C862-4B4B-A52F-133836FC7247}"
-	ProjectSection(ProjectDependencies) = postProject
-		{17A127B6-AD5A-44A6-A962-C8F6D5B24488} = {17A127B6-AD5A-44A6-A962-C8F6D5B24488}
-		{539C81EE-485C-494D-9D22-FBBEC1A090CF} = {539C81EE-485C-494D-9D22-FBBEC1A090CF}
-	EndProjectSection
-EndProject
+
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -79,14 +74,7 @@ Global
 		{95B91483-B89A-44A6-8E00-363F1BADE60D}.Release|x64.ActiveCfg = Release|x64
 		{95B91483-B89A-44A6-8E00-363F1BADE60D}.Release|x64.Build.0 = Release|x64
 		{95B91483-B89A-44A6-8E00-363F1BADE60D}.Release|x86.ActiveCfg = Release|x64
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Debug|x64.ActiveCfg = Debug|x64
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Debug|x64.Build.0 = Debug|x64
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Debug|x86.ActiveCfg = Debug|Win32
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Debug|x86.Build.0 = Debug|Win32
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Release|x64.ActiveCfg = Release|x64
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Release|x64.Build.0 = Release|x64
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Release|x86.ActiveCfg = Release|Win32
-		{6A43D5C6-C862-4B4B-A52F-133836FC7247}.Release|x86.Build.0 = Release|Win32
+		
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

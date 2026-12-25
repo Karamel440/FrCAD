@@ -2,10 +2,13 @@
 
 #include <FrExceptions.h>
 #include <Open.h>
-#include <dbobjptr.h>
-#include <dbobjptr2.h>
 
+#include <cmath>
 #include <numbers>
+#include <utility>
+
+FrPolyline::FrPolyline(std::shared_ptr<ObjectState> state)
+    : FrCurve{std::move(state)} {}
 
 void FrPolyline::addVertex(const AcGePoint3d& point, size_t index) {
     auto line = open(*this, AcDb::kForWrite);

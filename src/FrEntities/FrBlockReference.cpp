@@ -1,186 +1,45 @@
 #include "FrBlockReference.h"
 
+#include "Open.h"
+
 #include <numbers>
+#include <utility>
 
-void FrBlockReference::setPosition(AcGePoint3d point){
-	
-	if (id() == AcDbObjectId::kNull && !entity())
-		throw FrException{ L"Не валидный объект" };
+FrBlockReference::FrBlockReference(std::shared_ptr<ObjectState> state)
+    : FrEntity{std::move(state)} {}
 
-	if (entity()) {
-
-		auto ent = AcDbBlockReference::cast(entity());
-
-		FrCheckStatus(
-			ent->setPosition(point),
-			L"Не удалось установить позицию блока"
-		);
-		return;
-	}
-
-	AcDbObjectPointer<AcDbBlockReference> ent{
-		id(),
-		AcDb::kForWrite
-	};
-
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Не удалось открыть блок"
-	);
-
-	FrCheckStatus(
-		ent->setPosition(point),
-		L"Не удалось установить позицию блока"
-	);
+void FrBlockReference::setPosition(AcGePoint3d point) {
+    auto block = open(*this, AcDb::kForWrite);
+    FrCheckStatus(block->setPosition(point), L"Не удалось установить позицию блока");
 }
 
 void FrBlockReference::setRotation(double degree) {
-
-	const double radians = degree * std::numbers::pi / 180.0;
-
-	if (id() == AcDbObjectId::kNull && !entity())
-		throw FrException{ L"Не валидный объект" };
-
-	if (entity()) {
-
-		auto ent = AcDbBlockReference::cast(entity());
-
-		FrCheckStatus(
-			ent->setRotation(radians),
-			L"Не удалось установить поворот блока"
-		);
-		return;
-	}
-
-	AcDbObjectPointer<AcDbBlockReference> ent{
-		id(),
-		AcDb::kForWrite
-	};
-
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Не удалось открыть блок"
-	);
-
-	FrCheckStatus(
-		ent->setRotation(radians),
-		L"Не удалось установить поворот блока"
-	);
+    auto block = open(*this, AcDb::kForWrite);
+    const double radians = degree * std::numbers::pi / 180.0;
+    FrCheckStatus(block->setRotation(radians), L"Не удалось установить поворот блока");
 }
 
-void FrBlockReference::setElevation(double units){
-	
-	if (id() == AcDbObjectId::kNull && !entity())
-		throw FrException{ L"Не валидный объект" };
-
-	if (entity()) {
-		auto ent = AcDbBlockReference::cast(entity());
-
-		auto pos = ent->position();
-		pos.z = units;
-
-		FrCheckStatus(
-			ent->setPosition(pos),
-			L"Не удалось установить высоту блока"
-		);
-		return;
-	}
-
-
-	AcDbObjectPointer<AcDbBlockReference> ent{
-		id(),
-		AcDb::kForWrite
-	};
-
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Не удалось открыть блок"
-	);
-
-	auto pos = ent->position();
-	pos.z = units;
-
-	FrCheckStatus(
-		ent->setPosition(pos),
-		L"Не удалось установить высоту блока"
-	);
-
+void FrBlockReference::setElevation(double units) {
+    auto block = open(*this, AcDb::kForWrite);
+    auto point = block->position();
+    point.z = units;
+    FrCheckStatus(block->setPosition(point), L"Не удалось установить высоту блока");
 }
 
+bool FrBlockReference::isXRef() const {
+    return space().isReference();
+}
 
 AcGePoint3d FrBlockReference::position() const {
-	
-	if (id() == AcDbObjectId::kNull && !entity())
-		throw FrException{ L"Не валидный объект" };
-
-	if (entity()) {
-		auto ent = AcDbBlockReference::cast(entity());
-
-		return ent->position();
-	}
-
-	AcDbObjectPointer<AcDbBlockReference> ent{
-		id(),
-		AcDb::kForRead
-	};
-
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Не удалось открыть блок"
-	);
-
-	return ent->position();
+    auto block = open(*this, AcDb::kForRead);
+    return block->position();
 }
 
 FrSpace FrBlockReference::space() const {
-
-	if (id() == AcDbObjectId::kNull && !entity())
-		throw FrException{ L"Не валидный объект" };
-
-	if (entity()) {
-		auto ent = AcDbBlockReference::cast(entity());
-
-		return FrSpace{
-			ent->blockTableRecord()
-		};
-	}
-
-	AcDbObjectPointer<AcDbBlockReference> ent{
-		id(),
-		AcDb::kForRead
-	};
-
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Не удалось открыть блок"
-	);
-
-	return FrSpace{
-		ent->blockTableRecord()
-	};
+    auto block = open(*this, AcDb::kForRead);
+    return FrObject{block->blockTableRecord()}.as<FrSpace>();
 }
 
-double FrBlockReference::elevation() const
-{
-	if (id() == AcDbObjectId::kNull && !entity())
-		throw FrException{ L"Не валидный объект" };
-
-	if (entity()) {
-		auto ent = AcDbBlockReference::cast(entity());
-
-		return ent->position().z;
-	}
-
-	AcDbObjectPointer<AcDbBlockReference> ent{
-		id(),
-		AcDb::kForRead
-	};
-
-	FrCheckStatus(
-		ent.openStatus(),
-		L"Не удалось открыть блок"
-	);
-
-	return ent->position().z;
+double FrBlockReference::elevation() const {
+    return position().z;
 }
-

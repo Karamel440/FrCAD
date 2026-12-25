@@ -4,9 +4,11 @@
 #include <vector>
 
 class FrCurve : public FrEntity {
+    friend class FrObject;
+
   protected:
-    FrCurve(AcDbObjectId id) : FrEntity{id} {}
-    FrCurve(std::unique_ptr<AcDbCurve> curve) : FrEntity(std::move(curve)) {}
+    explicit FrCurve(std::shared_ptr<ObjectState> state);
+    explicit FrCurve(std::unique_ptr<AcDbCurve> curve);
 
   public:
     using NativeType = AcDbCurve;

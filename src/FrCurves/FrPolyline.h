@@ -1,15 +1,11 @@
 #pragma once
-#include <FrEntity.h>
-#include <FrObject.h>
-#include <aced.h>
+#include <dbpl.h>
 
 #include "FrCurve.h"
 
 class FrPolyline : public FrCurve {
-    friend class FrRefDatabase;
     friend class FrObject;
-
-    explicit FrPolyline(AcDbObjectId id) : FrCurve{id} {}
+    explicit FrPolyline(std::shared_ptr<ObjectState> state);
 
   public:
     FrPolyline(): FrCurve(std::make_unique<AcDbPolyline>()) {}
