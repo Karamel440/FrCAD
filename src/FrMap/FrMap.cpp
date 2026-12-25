@@ -59,7 +59,31 @@ std::vector<Tablet> FrMap::tablets(const FrPolyline& boundary) {
     if (!boundary.closed()) throw FrException{L"Граница не замкнута"};
 
     auto bounds = boundary.bounds();
-    
+
     const Tablet first(bounds.minPoint());
+    const Tablet last(bounds.maxPoint());
+
+    const auto min = first.getCorner();
+    const auto max = last.getCorner();
+
+     constexpr double size = 250.0;
+
+     std::vector<Tablet> result;
+
+      for (double x = min.x; x <= max.x; x += size) {
+         for (double y = min.y; y <= max.y; y += size) {
+             Tablet tablet(AcGePoint3d{x, y, 0});
+
+             const auto contour = tablet.boundary();
+
+             if (!contour.intersectWith(boundary).empty() ||
+                 boundary.contains(contour.vertex(0)) ||
+                 contour.bounds().contains(boundary.vertex(0))) {
+                 result.push_back(std::move(tablet));
+             }
+         }
+     }
+
+     return result;
 
 }

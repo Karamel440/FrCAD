@@ -1,4 +1,5 @@
 #include "Tablet.h"
+#include <FrPolyline.h>
 
 void Tablet::calculate(const AcGePoint3d& point) noexcept {
     const int index4000X = floor(point.x / 4000);
@@ -52,6 +53,23 @@ std::optional<int> Tablet::getCell(const AcGePoint3d& point) const {
 int Tablet::getNomenclature() const noexcept { return nomenclature; }
 
 const AcGePoint3d Tablet::getCorner() const { return LL; }
+
+FrPolyline Tablet::boundary() const {
+    const auto pt = getCorner();
+
+    constexpr double size = 250.0;
+
+    FrPolyline polyline;
+
+    polyline.addVertex(pt);
+    polyline.addVertex({pt.x + size, pt.y, pt.z});
+    polyline.addVertex({pt.x + size, pt.y + size, pt.z});
+    polyline.addVertex({pt.x, pt.y + size, pt.z});
+
+    polyline.setClose();
+
+    return polyline;
+}
 
 bool Tablet::contains(const AcGePoint3d& point) const noexcept {
     const AcGePoint3d rightHigherCorner{LL.x + 250.0, LL.y + 250.0, 0};

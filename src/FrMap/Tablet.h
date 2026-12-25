@@ -18,5 +18,7 @@ class Tablet {
 
     const AcGePoint3d getCorner() const;
 
+    FrPolyline boundary() const;
+
     bool contains(const AcGePoint3d& point) const noexcept;
 };
