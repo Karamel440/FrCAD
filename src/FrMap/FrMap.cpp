@@ -60,4 +60,6 @@ std::vector<Tablet> FrMap::tablets(const FrPolyline& boundary) {
 
     auto bounds = boundary.bounds();
     
+    const Tablet first(bounds.minPoint());
+
 }

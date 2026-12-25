@@ -16,7 +16,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FrEditor", "..\src\FrEditor
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FrCurves", "..\src\FrCurves\FrCurves.vcxproj", "{397ABF91-C62E-4763-BA43-70B29750562E}"
-	ProjectSection(ProjectDependencies) = p ostProject
+	ProjectSection(ProjectDependencies) = postProject
 		{17A127B6-AD5A-44A6-A962-C8F6D5B24488} = {17A127B6-AD5A-44A6-A962-C8F6D5B24488}
 		{539C81EE-485C-494D-9D22-FBBEC1A090CF} = {539C81EE-485C-494D-9D22-FBBEC1A090CF}
 	EndProjectSection
